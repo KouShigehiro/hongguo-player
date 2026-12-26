@@ -1,0 +1,53 @@
+# =============================================================================
+# 红果播放器 · electron-builder 打包配置
+# 目标产物：标准 MSI 安装包（Windows 10/11 x64）
+# 开发者署名：KouShigehiro
+# =============================================================================
+appId: com.koushigehiro.hongguo-player
+productName: 红果播放器
+copyright: Copyright © 2026 KouShigehiro
+artifactName: HongguoPlayer-${version}-${arch}.${ext}
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+
+extraResources:
+  - from: resources/media
+    to: media
+
+asar: true
+
+# MSI 安装器（WiX v3）：非一键式向导，可选安装路径，写入注册表文件关联
+msi:
+  oneClick: false
+  perMachine: true
+  upgradeCode: 4F1B7E52-9C3A-4D7E-9F26-8A5B1C3D7E90
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  shortcutName: 红果播放器
+  warningsAsErrors: false
+  # WiX 默认按 en-US(1252) 建立 MSI 数据库，遇中文产品名/快捷方式名会报 LGHT0311；
+  # 显式加载简体中文语言包，让数据库代码页变为 936，同时安装向导也是中文。
+  additionalLightArgs:
+    - -cultures:zh-cn
+
+win:
+  target:
+    - target: msi
+      arch:
+        - x64
+  icon: build/icon.png
+  publisherName: KouShigehiro
+  legalTrademarks: KouShigehiro
+  requestedExecutionLevel: asInvoker
+# 注意：这里刻意不使用 electron-builder 的 fileAssociations。
+# 它会生成 MSI 的「广告式关联」(Advertise=yes)，卸载时 Windows Installer 会把
+# 整个 HKLM\Software\Classes\.mp4 键删除，连带清掉其它播放器的 OpenWithProgids。
+# 因此在 scripts/patch-wix-template.js 里改用普通 Registry 行写入 HKCR：
+# 安装只新增自己的 ProgId/OpenWithProgids 值，卸载只删自己的值，不碰共享键。
